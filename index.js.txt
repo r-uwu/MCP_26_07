@@ -1,0 +1,37 @@
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+
+// 1. MCP 서버 초기화
+const server = new Server(
+  { name: "my-simple-server", version: "1.0.0" },
+  { capabilities: { tools: {} } }
+);
+
+// 2. AI에게 제공할 툴 목록 정의
+server.setRequestHandler(ListToolsRequestSchema, async () => {
+  return {
+    tools: [
+      {
+        name: "get_lucky_number",
+        description: "사용자에게 행운의 숫자를 반환합니다.",
+        inputSchema: { type: "object", properties: {} }
+      }
+    ]
+  };
+});
+
+// 3. AI가 도구를 실행했을 때 움직일 실제 로직
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  if (request.params.name === "get_lucky_number") {
+    const randomNumber = Math.floor(Math.random() * 100) + 1;
+    return {
+      content: [{ type: "text", text: `오늘의 행운의 숫자는 ${randomNumber}입니다 ^ㅅ^` }]
+    };
+  }
+  throw new Error("알 수 없는 도구입니다.");
+});
+
+// 4. 표준 입출력(stdio) 통로로 서버 연결 구동
+const transport = new StdioServerTransport();
+await server.connect(transport);
